@@ -427,8 +427,11 @@ def parse_cookies_from_text(raw_text: str) -> dict:
 
     for line in raw_text.splitlines():
         line = line.strip()
-        if not line or line.startswith("#"):
+        if not line or line.startswith(("#", "*", "═", "─", "–", "•", "🔗")):
             continue
+        if "http://" in line or "https://" in line:
+            continue
+
         parts = line.split("\t")
         if len(parts) >= 7:
             cookies[parts[5].strip()] = parts[6].strip()
@@ -436,7 +439,9 @@ def parse_cookies_from_text(raw_text: str) -> dict:
             for pair in line.split(";"):
                 if "=" in pair:
                     k, v = pair.strip().split("=", 1)
-                    cookies[k.strip()] = v.strip()
+                    k = k.strip()
+                    if k and " " not in k and ":" not in k:
+                        cookies[k] = v.strip()
     return cookies
     
 def mint_netflix_nftoken(cookie_dict: dict, proxies: dict | None = None) -> str | None:
@@ -558,6 +563,8 @@ def check_netflix_cookie(cookie_dict: dict) -> dict | None:
 
         page = resp.text
         if "membershipStatus" not in page and "CURRENT_MEMBER" not in page:
+            return None
+        if any(flag in page for flag in ("PAYMENT_HOLD", "isPaymentHold", "holdStatus")):
             return None
 
         plan_match = re.search(r'"planName"\s*:\s*"([^"]+)"', page)
